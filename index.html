@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neko Quest: The Alley Cat Chronicles</title>
+  <style>
+    :root {
+      --bg: #1a0f18;
+      --bg-panel: #2a1a28;
+      --pink: #ff6b9d;
+      --pink-light: #ffb3cc;
+      --pink-dark: #c94d7a;
+      --text: #f5e6f0;
+      --text-dim: #b8a0b0;
+      --green: #7dffb0;
+      --red: #ff6b6b;
+      --gold: #ffd700;
+      --border: #4a2a40;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(255,107,157,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(255,107,157,0.06) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Start Screen */
+    #start-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 90vh;
+      text-align: center;
+      gap: 1.5rem;
+    }
+
+    #start-screen.hidden { display: none; }
+
+    .title-art {
+      font-family: 'Courier New', monospace;
+      font-size: 0.65rem;
+      line-height: 1.2;
+      color: var(--pink-light);
+      white-space: pre;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 5vw, 2.4rem);
+      color: var(--pink);
+      text-shadow: 0 0 20px rgba(255,107,157,0.4);
+    }
+
+    .subtitle {
+      color: var(--text-dim);
+      font-style: italic;
+      max-width: 500px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      font-size: 1.1rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      font-weight: 600;
+      box-shadow: 0 4px 15px rgba(255,107,157,0.3);
+    }
+
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,107,157,0.5); }
+    .btn:active { transform: translateY(0); }
+    .btn-secondary {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      box-shadow: none;
+      font-size: 0.9rem;
+      padding: 0.6rem 1.2rem;
+    }
+    .btn-secondary:hover { border-color: var(--pink); }
+
+    /* Game Screen */
+    #game-screen { display: none; }
+    #game-screen.active { display: block; }
+
+    header.game-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    header.game-header h2 {
+      font-size: 1.1rem;
+      color: var(--pink-light);
+    }
+
+    .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 1rem;
+    }
+
+    @media (max-width: 700px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .scene-art {
+      font-family: 'Courier New', monospace;
+      font-size: 0.6rem;
+      line-height: 1.15;
+      color: var(--pink-light);
+      white-space: pre;
+      margin-bottom: 1rem;
+      opacity: 0.9;
+    }
+
+    .scenario-title {
+      color: var(--pink);
+      font-size: 1.3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .narrative {
+      margin-bottom: 1rem;
+      min-height: 4rem;
+    }
+
+    .narrative p { margin-bottom: 0.75rem; }
+
+    .roll-display {
+      background: rgba(255,107,157,0.15);
+      border: 1px dashed var(--pink);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin: 0.75rem 0;
+      font-family: 'Courier New', monospace;
+      text-align: center;
+      animation: pulse 0.5s ease infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.7; }
+      to { opacity: 1; }
+    }
+
+    .roll-display.done { animation: none; }
+
+    .choices { display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .choice-btn {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 1rem 1.2rem;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 1rem;
+      transition: border-color 0.15s, background 0.15s;
+      line-height: 1.4;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--pink);
+      background: rgba(255,107,157,0.1);
+    }
+
+    .choice-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .choice-btn .stat-tag {
+      color: var(--pink-light);
+      font-size: 0.85rem;
+    }
+
+    /* Sidebar */
+    .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+    .stat-block h3, .inv-block h3, .log-block h3 {
+      font-size: 0.85rem;
+      color: var(--pink);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.9rem;
+    }
+
+    .stat-label { width: 70px; color: var(--text-dim); }
+    .stat-bar-bg {
+      flex: 1;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .stat-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--pink-dark), var(--pink));
+      border-radius: 5px;
+      transition: width 0.4s ease;
+    }
+    .stat-val { width: 28px; text-align: right; font-weight: bold; }
+    .stat-val.flash-up { color: var(--green); animation: flash 0.8s; }
+    .stat-val.flash-down { color: var(--red); animation: flash 0.8s; }
+
+    @keyframes flash {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      color: var(--text-dim);
+    }
+
+    .meta-row span.val { color: var(--text); font-weight: bold; }
+
+    .lives { color: var(--pink-light); letter-spacing: 2px; }
+
+    .inventory-list, .artifact-list {
+      list-style: none;
+      font-size: 0.85rem;
+    }
+
+    .inventory-list li, .artifact-list li {
+      padding: 0.25rem 0;
+      border-bottom: 1px solid rgba(74,42,64,0.5);
+    }
+
+    .inventory-list li::before { content: '🐾 '; }
+    .artifact-list li::before { content: '✨ '; color: var(--gold); }
+    .empty-msg { color: var(--text-dim); font-size: 0.85rem; font-style: italic; }
+
+    .debuff-tag {
+      display: inline-block;
+      background: rgba(255,107,107,0.2);
+      color: var(--red);
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      margin: 0.2rem 0.2rem 0 0;
+    }
+
+    .event-log {
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    .event-log .log-entry {
+      padding: 0.3rem 0;
+      border-bottom: 1px solid rgba(74,42,64,0.3);
+    }
+
+    .event-log .log-entry.success { color: var(--green); }
+    .event-log .log-entry.fail { color: var(--red); }
+    .event-log .log-entry.info { color: var(--pink-light); }
+
+    /* Ending Screen */
+    #ending-screen {
+      display: none;
+      text-align: center;
+      padding: 2rem 1rem;
+      min-height: 80vh;
+    }
+
+    #ending-screen.active { display: block; }
+
+    .ending-art {
+      font-size: 3rem;
+      margin: 1rem 0;
+    }
+
+    .ending-title {
+      font-size: 1.8rem;
+      color: var(--pink);
+      margin-bottom: 1rem;
+    }
+
+    .ending-text {
+      max-width: 600px;
+      margin: 0 auto 1.5rem;
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+
+    .recap {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      max-width: 400px;
+      margin: 0 auto 1.5rem;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .recap h4 { color: var(--pink); margin-bottom: 0.5rem; }
+
+    .paw-trail {
+      text-align: center;
+      color: var(--pink-dark);
+      font-size: 1.2rem;
+      letter-spacing: 0.5rem;
+      margin: 0.5rem 0;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Start Screen -->
+    <div id="start-screen">
+      <pre class="title-art">    /\_/\  
+   ( o.o ) 
+    > ^ <   nya~</pre>
+      <h1>Neko Quest</h1>
+      <h2 style="color:var(--pink-light);font-size:1.1rem;margin-top:-0.5rem;">The Alley Cat Chronicles</h2>
+      <p class="subtitle">
+        Play as Luna the Shadowpaw — sleek, sassy, and searching for legendary treasures
+        among the city alleys. Gather artifacts, dodge the Broom Lady, and claim your destiny!
+        (=^･ω･^=)
+      </p>
+      <pre class="title-art" style="font-size:0.55rem;">  /\_/\       /\_/\  
+ ( ^.^ )     ( -.- )  
+  &gt; ^ &lt;  ♥   &gt; ^ &lt;  !</pre>
+      <button class="btn" id="btn-start">Start Adventure ฅ^•ﻌ•^ฅ</button>
+      <button class="btn btn-secondary" id="btn-load" style="display:none;">Resume Saved Game</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen">
+      <header class="game-header">
+        <h2>Luna the Shadowpaw (=^･ω･^=)</h2>
+        <div class="header-actions">
+          <button class="btn btn-secondary" id="btn-save">Save</button>
+          <button class="btn btn-secondary" id="btn-restart">Restart</button>
+        </div>
+      </header>
+      <div class="paw-trail">🐾 · 🐾 · 🐾 · 🐾 · 🐾</div>
+      <div class="main-grid">
+        <main class="panel" id="scene-panel">
+          <pre class="scene-art" id="scene-art"></pre>
+          <h3 class="scenario-title" id="scenario-title"></h3>
+          <div class="narrative" id="narrative"></div>
+          <div id="roll-area"></div>
+          <div class="choices" id="choices"></div>
+        </main>
+        <aside class="sidebar">
+          <div class="panel stat-block">
+            <h3>Stats</h3>
+            <div class="stat-row" data-stat="charm">
+              <span class="stat-label">Charm</span>
+              <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-charm"></div></div>
+              <span class="stat-val" id="val-charm">5</span>
+            </div>
+            <div class="stat-row" data-stat="agility">
+              <span class="stat-label">Agility</span>
+              <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-agility"></div></div>
+              <span class="stat-val" id="val-agility">7</span>
+            </div>
+            <div class="stat-row" data-stat="mischief">
+              <span class="stat-label">Mischief</span>
+              <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-mischief"></div></div>
+              <span class="stat-val" id="val-mischief">6</span>
+            </div>
+            <div class="meta-row"><span>Lives</span><span class="val lives" id="val-lives">♥ ♥ ♥</span></div>
+            <div class="meta-row"><span>Mood</span><span class="val" id="val-mood">Neutral</span></div>
+            <div class="meta-row"><span>Animal Control</span><span class="val" id="val-ac">0/3</span></div>
+            <div id="debuffs-area"></div>
+          </div>
+          <div class="panel inv-block">
+            <h3>Inventory</h3>
+            <ul class="inventory-list" id="inventory-list"></ul>
+            <h3 style="margin-top:0.75rem;">Artifacts</h3>
+            <ul class="artifact-list" id="artifact-list"></ul>
+          </div>
+          <div class="panel log-block">
+            <h3>Event Log</h3>
+            <div class="event-log" id="event-log"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Ending Screen -->
+    <div id="ending-screen">
+      <div class="ending-art" id="ending-art"></div>
+      <h2 class="ending-title" id="ending-title"></h2>
+      <p class="ending-text" id="ending-text"></p>
+      <div class="recap" id="ending-recap"></div>
+      <button class="btn" id="btn-play-again">Play Again ฅ^•ﻌ•^ฅ</button>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Neko Quest — Game data extracted from cat-rpg-spec.md
+    // ============================================================
+
+    const STAT_MAX = 15;
+    const STAT_MIN = 0;
+    const SAVE_KEY = 'nekoQuestSave';
+
+    const ARTIFACTS = {
+      goldenCollar: 'Golden Collar',
+      fishKingScale: "Fish King's Scale",
+      queensYarnBall: "Queen's Yarn Ball"
+    };
+
+    const INITIAL_STATE = () => ({
+      stats: { charm: 5, agility: 7, mischief: 6 },
+      lives: 3,
+      mood: 5,
+      inventory: [],
+      artifacts: [],
+      debuffs: [],
+      animalControl: 0,
+      dogKingAnger: 0,
+      cozyPath: false,
+      rexRespect: false,
+      ratAlliance: false,
+      scenarioIndex: 0,
+      phase: 'intro', // intro | choices | resolving | finale | ended
+      log: [],
+      flags: {}
+    });
+
+    // --- Scenario definitions ---
+    const SCENARIOS = [
+      {
+        id: 'fish-market',
+        title: '1. The Fish Market Heist',
+        art: `  .--.     FISH MARKET
+  |o_o |    ~~~~~~~~~~~
+  |:_/ |   ><>  ><>  ><>
+ //   \\   ฅ^•ﻌ•^ฅ`,
+        intro: [
+          'Dawn breaks over the bustling fish market. The smell hits your whiskers like a dream made of salmon and destiny.',
+          'A gruff fishmonger guards a glistening pile of scraps. Ice buckets gleam. Your tummy rumbles. *mrrp?*',
+          'What do you do, Shadowpaw?'
+        ],
+        choices: [
+          {
+            key: '1',
+            label: 'Purr and rub against the fishmonger\'s leg',
+            sub: 'Charm check',
+            stat: 'charm',
+            dc: 6,
+            success: {
+              text: [
+                '"Nya~ human, your fish looks lonely. Let me keep it company? ฅ^•ﻌ•^ฅ"',
+                'The vendor chuckles and tosses you a glistening scrap. "Alright, you little charmer. Don\'t tell the health inspector."',
+                '*purrrr* +1 Charm. You gained Tuna Scraps!'
+              ],
+              statDelta: { charm: 1 },
+              items: ['Tuna Scraps'],
+              mood: 1,
+              log: 'Charmed the fishmonger — Tuna Scraps acquired!'
+            },
+            failure: {
+              text: [
+                'You rub against his boot... which turns out to be a steel-toed work boot. *bonk*',
+                '"Shoo, alley cat!" He flicks water at you. Your dignity is soggy.',
+                '-1 Charm. You feel a bit grumpier. *hiss*'
+              ],
+              statDelta: { charm: -1 },
+              mood: -2,
+              log: 'Fishmonger was not impressed...'
+            }
+          },
+          {
+            key: '2',
+            label: 'Leap for the prize salmon on the top crate',
+            sub: 'Agility check',
+            stat: 'agility',
+            dc: 8,
+            success: {
+              text: [
+                'You launch like a furry missile! *whoosh* Land perfectly on the crate, snag the salmon tail, and vanish in a blur of black fur.',
+                '"HEY—!" Too slow, human. You\'re already three rooftops away, purring with victory.',
+                '+1 Agility! Half-Eaten Tuna added to inventory. (=^･ω･^=)'
+              ],
+              statDelta: { agility: 1 },
+              items: ['Half-Eaten Tuna'],
+              mood: 1,
+              log: 'Dash-and-grab success! Got Half-Eaten Tuna.'
+            },
+            failure: {
+              text: [
+                '*Luna faceplants into a crate* "Mrrrow! That was... totally intentional."',
+                'Ice cubes avalanche onto your head. You slide off the stall in a wet, flailing heap. The crowd laughs.',
+                'You gained the Wet Cat debuff! -1 Life. *drip drip drip*'
+              ],
+              statDelta: { agility: -1 },
+              debuffs: ['Wet Cat'],
+              lives: -1,
+              mood: -2,
+              log: 'Faceplanted into a crate. Wet and embarrassed.'
+            }
+          },
+          {
+            key: '3',
+            label: 'Knock over the ice display for a distraction',
+            sub: 'Mischief check',
+            stat: 'mischief',
+            dc: 7,
+            success: {
+              text: [
+                'One delicate paw-push. CRASH! Ice everywhere! Chaos! Beautiful, beautiful chaos!',
+                'While humans slip and shout, you nab a Shiny Bottle Cap and a fish scrap. Professional.',
+                '+1 Mischief! Shiny Bottle Cap acquired. *mrrp mrrp*'
+              ],
+              statDelta: { mischief: 1 },
+              items: ['Shiny Bottle Cap', 'Tuna Scraps'],
+              mood: 1,
+              log: 'Ice display destroyed. Mischief pays off!'
+            },
+            failure: {
+              text: [
+                'You knock over the display... directly onto yourself. A fish lands on your head like a hat of shame.',
+                'A market security guard spots you. "Animal Control!" Uh oh.',
+                '+1 Animal Control strike. -1 Mischief. *hiss hiss*'
+              ],
+              statDelta: { mischief: -1 },
+              animalControl: 1,
+              mood: -1,
+              log: 'Caught causing chaos at the fish market!'
+            }
+          }
+        ]
+      },
+      {
+        id: 'rival-cat',
+        title: '2. The Rival Cat Showdown',
+        art: `  /\\_/\\    REX THE TABBY
+ ( >.< )   "MY TURF!"
+  |   |    /\\_/\\
+  |___|   ( =.= )`,
+        intro: [
+          'The abandoned lot reeks of territorial marking and bad attitude. Rex the Tabby Tyrant lounges on a rusted car hood.',
+          '"You think you can take my turf, fluffball? I\'ll make you wish you stayed in the pet store!"',
+          'Luna: "Bring it, stripes. My claws are sharper than your attitude. (=^･ω･^=)"'
+        ],
+        choices: [
+          {
+            key: '1',
+            label: 'Challenge Rex to an intense staring contest',
+            sub: 'Charm check',
+            stat: 'charm',
+            dc: 7,
+            success: {
+              text: [
+                'You lock eyes. Neither blinks. The wind howls. A pigeon faints from tension.',
+                'Rex finally looks away. "...Fine. You\'ve got guts, Shadowpaw. Take this — found it on a fancy collar."',
+                'He drops a Golden Collar! +1 Charm. Rex respects you now. ฅ^•ﻌ•^ฅ'
+              ],
+              statDelta: { charm: 1 },
+              artifacts: ['goldenCollar'],
+              flags: { rexRespect: true },
+              mood: 1,
+              log: 'Won staring contest! Golden Collar acquired!'
+            },
+            failure: {
+              text: [
+                'Rex doesn\'t blink. You blink. He blinks twice — a power move. You feel small.',
+                '"Pathetic. Scram before I use you as a scratching post."',
+                '-1 Charm. Rex will remember this. *grumble*'
+              ],
+              statDelta: { charm: -1 },
+              mood: -1,
+              log: 'Lost staring contest to Rex.'
+            }
+          },
+          {
+            key: '2',
+            label: 'Race Rex across the rooftops',
+            sub: 'Agility check',
+            stat: 'agility',
+            dc: 9,
+            success: {
+              text: [
+                'Parkour time! You leap gutters, dodge satellite dishes, and stick a perfect landing on a chimney.',
+                'Rex arrives wheezing. "Okay... okay... you\'re fast. This lot\'s big enough for two, I guess."',
+                '+1 Agility! Turf shared. You feel like a rooftop legend. *prrrt*'
+              ],
+              statDelta: { agility: 1 },
+              flags: { rexRespect: true },
+              mood: 2,
+              log: 'Won rooftop race against Rex!'
+            },
+            failure: {
+              text: [
+                'Mid-leap, a loose shingle betrays you. You tumble into a dumpster with a resounding *clang*.',
+                'Rex laughs from above. "Nice landing, furball!" The fall hurts. -1 Life.',
+                '*mrrrow...* that was NOT intentional.'
+              ],
+              statDelta: { agility: -1 },
+              lives: -1,
+              mood: -2,
+              log: 'Lost rooftop race — dumpster dive.'
+            }
+          },
+          {
+            key: '3',
+            label: 'Deploy a catnip bomb prank',
+            sub: 'Mischief check',
+            stat: 'mischief',
+            dc: 6,
+            success: {
+              text: [
+                'You toss a Catnip Sprig into Rex\'s face. His pupils become dinner plates. He rolls around giggling.',
+                '"BETRAYAL... but also... so good... nya~" While he\'s euphoric, you plant your flag on the lot.',
+                '+1 Mischief! Catnip Sprig used (but you find another). Mischief supreme!'
+              ],
+              statDelta: { mischief: 1 },
+              items: ['Catnip Sprig'],
+              mood: 2,
+              log: 'Catnip bomb deployed! Rex is incapacitated.'
+            },
+            failure: {
+              text: [
+                'You throw the catnip... into the wind. It blows back into YOUR face. You roll around instead.',
+                'Rex records it on his phone (somehow). "This goes in the group chat." Mortifying.',
+                '-1 Mischief. Rex is NOT amused. *hiss*'
+              ],
+              statDelta: { mischief: -1 },
+              mood: -1,
+              log: 'Catnip backfired spectacularly.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'apartment',
+        title: '3. The Human Apartment Infiltration',
+        art: `  |\\---/|   COZY APT
+  | o_o |   window ↑
+   \\_^_/    (= warmth =)`,
+        intro: [
+          'A warm glow spills from a third-floor window. Inside: a radiator, a grandma, and what smells like tuna casserole.',
+          'Also inside: a suspiciously large dog who has "I eat cats" written all over his drooly face.',
+          'Time to infiltrate. Stealth, charm, or chaos?'
+        ],
+        choices: [
+          {
+            key: '1',
+            label: 'Meow pitifully until grandma opens the door',
+            sub: 'Charm check',
+            stat: 'charm',
+            dc: 6,
+            success: {
+              text: [
+                '*mew mew mew* You deploy maximum kitten eyes. Grandma melts instantly.',
+                '"Oh you poor dear! Come in, come in!" She wraps you in a Cozy Blanket. The dog is told to behave.',
+                '+1 Charm! Cozy Blanket acquired. The cozy path beckons... (=^･ω･^=)'
+              ],
+              statDelta: { charm: 1 },
+              items: ['Cozy Blanket'],
+              flags: { cozyPath: true },
+              mood: 2,
+              log: 'Grandma adopted you temporarily. Cozy Blanket!'
+            },
+            failure: {
+              text: [
+                'Grandma opens the door... with a spray bottle ready. "No strays!" *pssht pssht*',
+                'You retreat, damp and offended. The dog barks triumphantly.',
+                'Wet Cat debuff! -1 Charm. *drip*'
+              ],
+              statDelta: { charm: -1 },
+              debuffs: ['Wet Cat'],
+              mood: -2,
+              log: 'Sprayed by grandma. Soaked!'
+            }
+          },
+          {
+            key: '2',
+            label: 'Stealth through the open window',
+            sub: 'Agility check',
+            stat: 'agility',
+            dc: 7,
+            success: {
+              text: [
+                'You ghost through the window like a shadow with whiskers. On the bookshelf: a magnificent yarn ball!',
+                'The Queen\'s Yarn Ball — legendary, sparkly, and slightly chewed. You nab it and slip back out.',
+                '+1 Agility! Queen\'s Yarn Ball artifact acquired! *silent purr*'
+              ],
+              statDelta: { agility: 1 },
+              artifacts: ['queensYarnBall'],
+              mood: 1,
+              log: 'Stealth infiltration! Got Queen\'s Yarn Ball!'
+            },
+            failure: {
+              text: [
+                'Your tail knocks over a vase. CRASH! The dog wakes up. CHASE SEQUENCE!',
+                'You escape through the window but the dog\'s barking attracts attention. Dog King anger +1.',
+                '-1 Agility. Dog King will hear about this. *pant pant*'
+              ],
+              statDelta: { agility: -1 },
+              dogKingAnger: 1,
+              mood: -1,
+              log: 'Botched stealth — dog chased you!'
+            }
+          },
+          {
+            key: '3',
+            label: 'Knock things off shelves to distract the dog',
+            sub: 'Mischief check',
+            stat: 'mischief',
+            dc: 5,
+            success: {
+              text: [
+                'Ceramic cat figurine? OFF. Picture frame? OFF. Grandma\'s pills? OFF (oops).',
+                'Dog chases falling objects. You feast on counter scraps. A perfect heist.',
+                '+1 Mischief! Found a Catnip Sprig in the chaos. *mrrp!*'
+              ],
+              statDelta: { mischief: 1 },
+              items: ['Catnip Sprig'],
+              mood: 1,
+              log: 'Shelf avalanche distracted the dog!'
+            },
+            failure: {
+              text: [
+                'You knock over a shelf... onto yourself. Buried in knick-knacks. The dog licks your face.',
+                'Grandma returns. "ANIMAL CONTROL!" This is fine. Everything is fine.',
+                '+1 Animal Control strike. -1 Mischief. *muffled mrrrow*'
+              ],
+              statDelta: { mischief: -1 },
+              animalControl: 1,
+              mood: -2,
+              log: 'Buried in knick-knacks. Animal Control called!'
+            }
+          }
+        ]
+      },
+      {
+        id: 'sewer',
+        title: '4. The Sewer Rat Alliance (or War)',
+        art: `  \\  /\\    SEWER DEPTHS
+  ( . .)   "squeak..."
+   \\ '' /   ~ ~ ~ ~ ~`,
+        intro: [
+          'Under the city streets, the air is damp and the politics are worse. Rat King Whiskers rules these tunnels.',
+          '"Squeak squeak? More like \'please don\'t eat my tail\'!" whispers a nervous rat guide.',
+          'Negotiate, outrun, or flood — your call, Shadowpaw.'
+        ],
+        choices: [
+          {
+            key: '1',
+            label: 'Negotiate a truce with Rat King Whiskers',
+            sub: 'Charm check',
+            stat: 'charm',
+            dc: 8,
+            success: {
+              text: [
+                'You offer Tuna Scraps (if you have them, the rats cheer extra loud) and your most diplomatic *mrrp*.',
+                'Rat King Whiskers nods. "Ally of the undercity. Take the Fish King\'s Scale — our sacred treasure."',
+                '+1 Charm! Fish King\'s Scale artifact! Rat alliance formed! ฅ^•ﻌ•^ฅ'
+              ],
+              statDelta: { charm: 1 },
+              artifacts: ['fishKingScale'],
+              flags: { ratAlliance: true },
+              mood: 1,
+              log: 'Rat alliance forged! Fish King\'s Scale acquired!'
+            },
+            failure: {
+              text: [
+                'Your negotiation is interrupted when a rat mistakes your tail for a rope. CHOMP.',
+                '"THAT\'S NOT DIPLOMACY, THAT\'S WAR!" The swarm surges. You flee squeaking.',
+                '-1 Charm. -1 Life. Rat alliance impossible. *yowl*'
+              ],
+              statDelta: { charm: -1 },
+              lives: -1,
+              mood: -2,
+              log: 'Diplomacy failed — rat bit your tail!'
+            }
+          },
+          {
+            key: '2',
+            label: 'Outrun the rat swarm through the tunnels',
+            sub: 'Agility check',
+            stat: 'agility',
+            dc: 9,
+            success: {
+              text: [
+                'You sprint through pipes, leap over puddles, and squeeze through gaps rats can\'t follow.',
+                'Behind you, angry squeaking fades. You emerge into moonlight, victorious and slightly gross.',
+                '+1 Agility! Found a Rusty Key on the way out. *pant* Worth it.'
+              ],
+              statDelta: { agility: 1 },
+              items: ['Rusty Key'],
+              mood: 1,
+              log: 'Outran the rat swarm!'
+            },
+            failure: {
+              text: [
+                'Slip on a wet pipe. Slide directly into Rat King\'s throne room. Awkward.',
+                'The swarm chases you for three blocks. You lose a life to stress and bites.',
+                '-1 Life. -1 Agility. *hiss hiss hiss*'
+              ],
+              statDelta: { agility: -1 },
+              lives: -1,
+              mood: -2,
+              log: 'Slipped in the sewers. Rat swarm attacked!'
+            }
+          },
+          {
+            key: '3',
+            label: 'Cause a flood with loose pipes',
+            sub: 'Mischief check',
+            stat: 'mischief',
+            dc: 7,
+            success: {
+              text: [
+                'One claw on the valve. GUSH! Water everywhere! Rats scatter. You surf a cardboard box downstream.',
+                'Chaos achieved. In the flood debris you snag the Fish King\'s Scale. Mischief is an art form.',
+                '+1 Mischief! Fish King\'s Scale artifact! *splash* nya~'
+              ],
+              statDelta: { mischief: 1 },
+              artifacts: ['fishKingScale'],
+              debuffs: ['Wet Cat'],
+              mood: 2,
+              log: 'Flooded the sewers! Fish King\'s Scale found!'
+            },
+            failure: {
+              text: [
+                'You loosen the pipe... which was a sewage pipe. Not water. You don\'t want details.',
+                'Wet Cat debuff x2 (metaphorically). -1 Life. The rats are somehow MORE angry.',
+                '*gag* -1 Mischief. This was a terrible idea.'
+              ],
+              statDelta: { mischief: -1 },
+              debuffs: ['Wet Cat'],
+              lives: -1,
+              mood: -3,
+              log: 'Wrong pipe. SO wrong. Sewage disaster.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'festival',
+        title: '5. The Midnight Festival Chase',
+        art: `  *  *  *   FESTIVAL NIGHT
+   \\|/      fireworks!
+  (^_^)     BROOM LADY →`,
+        intro: [
+          'The city festival blazes with lights, fireworks, and food stalls. Tourists everywhere — easy marks.',
+          'But also: the dreaded BROOM LADY patrols with her weapon of mass eviction.',
+          'One big score could secure your legend. Perform, leap, or prank?'
+        ],
+        choices: [
+          {
+            key: '1',
+            label: 'Perform adorable tricks for tourists',
+            sub: 'Charm check',
+            stat: 'charm',
+            dc: 7,
+            success: {
+              text: [
+                'You sit. You paw. You do a backflip (accidentally, but they don\'t know that). The crowd goes wild!',
+                'Tips rain down: fish skewers, a ribbon, and admiration. Even the Broom Lady smiles. Briefly.',
+                '+1 Charm! Gained Festival Fish Skewer. Mood soaring! (=^･ω･^=)'
+              ],
+              statDelta: { charm: 1 },
+              items: ['Festival Fish Skewer'],
+              mood: 2,
+              log: 'Festival performance was a hit!'
+            },
+            failure: {
+              text: [
+                'You attempt a trick and sneeze mid-backflip. You land in a takoyaki cart. Sticky.',
+                'The Broom Lady points. "ANIMAL CONTROL!" Crowd disperses. You slink away, coated in sauce.',
+                '+1 Animal Control strike. -1 Charm. *sticky mrrp*'
+              ],
+              statDelta: { charm: -1 },
+              animalControl: 1,
+              mood: -2,
+              log: 'Festival performance disaster. Broom Lady spotted you!'
+            }
+          },
+          {
+            key: '2',
+            label: 'Leap between festival light strings',
+            sub: 'Agility check',
+            stat: 'agility',
+            dc: 10,
+            success: {
+              text: [
+                'You become a silhouette against fireworks — leaping from lantern to lantern like a feline god.',
+                'At the peak, you spot a glint: the Golden Collar, caught on a string of lights! You snag it!',
+                '+1 Agility! Golden Collar artifact! The crowd thinks it\'s part of the show! ฅ^•ﻌ•^ฅ'
+              ],
+              statDelta: { agility: 1 },
+              artifacts: ['goldenCollar'],
+              mood: 2,
+              log: 'Epic lantern leap! Golden Collar snagged!'
+            },
+            failure: {
+              text: [
+                'A light bulb explodes mid-leap. You tumble into a cotton candy machine. Pink. Sticky. Trapped.',
+                'The Broom Lady corners you. "+1 strike, alley pest!"',
+                '+1 Animal Control strike. -1 Agility. Cornered! *hiss*'
+              ],
+              statDelta: { agility: -1 },
+              animalControl: 1,
+              mood: -2,
+              log: 'Cornered at the festival by Broom Lady!'
+            }
+          },
+          {
+            key: '3',
+            label: 'Steal the mayor\'s wig as the ultimate prank',
+            sub: 'Mischief check',
+            stat: 'mischief',
+            dc: 8,
+            success: {
+              text: [
+                'You leap onto the podium. Snatch. The mayor is bald. The wig is yours. History is made.',
+                'Security chases you, but you escape wearing the wig like a trophy. +1 Mischief!',
+                'Mayor\'s Wig added to inventory. Dog King anger +1 (mayor was his owner). Worth it. nya~'
+              ],
+              statDelta: { mischief: 1 },
+              items: ["Mayor's Wig"],
+              dogKingAnger: 1,
+              mood: 3,
+              log: 'Stole the mayor\'s wig! Legendary prank!'
+            },
+            failure: {
+              text: [
+                'You grab the wig — it\'s a clip-on. It stays on the mayor. You grab his ear instead. Scandal!',
+                'Double Animal Control alert! Security AND Broom Lady converge.',
+                '+2 Animal Control strikes! -1 Mischief. *yowl yowl*'
+              ],
+              statDelta: { mischief: -1 },
+              animalControl: 2,
+              mood: -3,
+              log: 'Wig heist failed catastrophically!'
+            }
+          }
+        ]
+      },
+      {
+        id: 'finale',
+        title: '6. The Cardboard Throne Climax',
+        art: `  +---+     THRONE OF
+  |   |     CARDBOARD
+  +---+     BOXES
+ /\\_/\\    (=^･ω･^=)`,
+        intro: [
+          'The alley cats gather at the legendary Cardboard Throne — stacked boxes, duct tape, and destiny.',
+          'Dog King Butch blocks one path, growling. A warm apartment window glows down the street.',
+          'Your artifacts, stats, and choices have led you here. How does Luna\'s tale end?'
+        ],
+        choices: [] // populated dynamically
+      }
+    ];
+
+    // --- Finale choices (built dynamically) ---
+    function getFinaleChoices(state) {
+      const choices = [];
+      const artifactCount = state.artifacts.length;
+
+      if (artifactCount >= 3) {
+        choices.push({
+          key: String(choices.length + 1),
+          label: 'Claim the Cardboard Throne as Alley Overlord',
+          sub: 'Charm check — rule the alleys!',
+          stat: 'charm',
+          dc: 8,
+          ending: 'overlord',
+          success: {
+            text: [
+              'You leap atop the throne, artifacts gleaming. The alley cats bow (or at least sit politely).',
+              '"All hail Luna the Shadowpaw, Alley Overlord!" Even Rex nods from the shadows.',
+              'Dog King Butch grudgingly retreats. Your reign begins with a nap. Perfect.'
+            ],
+            log: 'ALLEY OVERLORD VICTORY!'
+          },
+          failure: {
+            text: [
+              'You slip climbing the throne. Boxes collapse. Dog King laughs. Your coup fails.',
+              'Butch chases you six blocks. You survive, but the throne remains unclaimed.',
+              'You must flee. The alleys are not yet yours. *sad mrrp*'
+            ],
+            ending: 'throne_fail',
+            lives: -1,
+            log: 'Throne claim failed — boxes collapsed!'
+          }
+        });
+      }
+
+      if (state.flags.cozyPath && state.inventory.includes('Cozy Blanket') && state.stats.charm >= 6) {
+        choices.push({
+          key: String(choices.length + 1),
+          label: 'Return to grandma\'s apartment for the cozy life',
+          sub: 'Cozy Ending path — no roll needed',
+          stat: null,
+          ending: 'cozy',
+          success: {
+            text: [
+              'You pad back to the warm window. Grandma opens the door before you meow.',
+              '"There you are, my little shadow!" Cozy Blanket. Fireplace. Unlimited chin scratches.',
+              'Luna the Shadowpaw becomes Luna the Lap Cat. Best ending. *purrrrrr*'
+            ],
+            log: 'COZY ENDING — adopted by grandma!'
+          }
+        });
+      }
+
+      choices.push({
+        key: String(choices.length + 1),
+        label: 'Challenge Dog King Butch to a final chase',
+        sub: 'Agility check',
+        stat: 'agility',
+        dc: 10,
+        ending: 'dog_fight',
+        success: {
+          text: [
+            'You outrun Butch through alleys, over fences, under cars. He gives up, panting.',
+            '"You\'re... too fast... nya~" The alley is yours through sheer speed!',
+            'Not quite Overlord, but respected. A different kind of victory. (=^･ω･^=)'
+          ],
+          log: 'Outran Dog King — alley respect earned!'
+        },
+        failure: {
+          text: [
+            'Butch is faster than he looks. He corners you behind a dumpster.',
+            '"No more running, kitty." The chase ends here. Darkness. Then... the shelter van.',
+            'Dog King\'s revenge is complete. *whimper*'
+          ],
+          ending: 'dog_lose',
+          log: 'Caught by Dog King Butch!'
+        }
+      });
+
+      choices.push({
+        key: String(choices.length + 1),
+        label: 'Negotiate peace with Dog King Butch',
+        sub: 'Charm check',
+        stat: 'charm',
+        dc: 9,
+        ending: 'peace',
+        success: {
+          text: [
+            'You offer the Mayor\'s Wig (if you have it) or Tuna Scraps as tribute. Butch sniffs. Considers.',
+            '"...Truce. This alley\'s big enough." You share the cardboard throne. Unlikely friendship!',
+            'Peace in our time. And shared naps. ฅ^•ﻌ•^ฅ'
+          ],
+          log: 'Peace treaty with Dog King!'
+        },
+        failure: {
+          text: [
+            'Your peace offering is rejected. Butch\'s anger was too great.',
+            'He chases you into the night. You\'ve angered the Dog King one too many times.',
+            '*bark bark bark* This is the end, Shadowpaw.'
+          ],
+          ending: 'dog_lose',
+          dogKingAnger: 1,
+          log: 'Peace talks failed. Dog King attacks!'
+        }
+      });
+
+      if (state.flags.ratAlliance) {
+        choices.push({
+          key: String(choices.length + 1),
+          label: 'Call in the Rat Alliance for backup',
+          sub: 'Mischief check — rat swarm assist',
+          stat: 'mischief',
+          dc: 6,
+          ending: 'rat_backup',
+          success: {
+            text: [
+              'You yowl the signal. Rats pour from drains! Dog King flees. Alley cats cheer!',
+              'Rat King Whiskers nods from a pipe. "Debt repaid, Shadowpaw."',
+              'Shared rule of alley AND undercity. The weird alliance end! *squeak purr*'
+            ],
+            log: 'Rat alliance saved the day!'
+          },
+          failure: {
+            text: [
+              'The rats arrive... but attack everyone indiscriminately. Total chaos.',
+              'In the confusion, Animal Control nets you. "Got one!"',
+              'Your allies became your undoing. *sad squeak*'
+            ],
+            ending: 'animal_control',
+            animalControl: 3,
+            log: 'Rat backup went wrong — caught!'
+          }
+        });
+      }
+
+      return choices.map((c, i) => ({ ...c, key: String(i + 1) }));
+    }
+
+    // --- Endings ---
+    const ENDINGS = {
+      overlord: {
+        art: '👑🐱',
+        title: 'Alley Overlord! ฅ^•ﻌ•^ฅ',
+        text: 'Luna the Shadowpaw sits atop the Cardboard Throne, three legendary artifacts gleaming at her paws. The alleys sing your name. Dogs flee. Fishmongers tremble (with affection). You are Neko Royalty. *purrrrrr* (=^･ω･^=)'
+      },
+      cozy: {
+        art: '🏠💕',
+        title: 'Cozy Ending — Forever Lap Cat (=^･ω･^=)',
+        text: 'Warmth. Chin scratches. A Cozy Blanket that smells like safety. Grandma\'s tuna casserole on Sundays. Luna traded the wild alleys for the wildest luxury of all: love. *purrrrrr* Best girl. nya~'
+      },
+      dog_lose: {
+        art: '🐕💢',
+        title: 'Dog King\'s Revenge (×_×)',
+        text: 'Butch\'s jaws close. The alley fades. You wake in a cold kennel with a number, not a name. Should\'ve been nicer to the dog. Or faster. *whimper* ...nya.'
+      },
+      animal_control: {
+        art: '🚐😿',
+        title: 'Animal Control — Game Over (=×_×=)',
+        text: 'The net drops. The van door slams. Three strikes and you\'re out, Shadowpaw. The Broom Lady sips tea, satisfied. Your alley days are over. *sad mrrp*'
+      },
+      throne_fail: {
+        art: '📦💥',
+        title: 'Throne Collapse — Exile (；ω；)',
+        text: 'The cardboard boxes betrayed you. Dog King Butch claims the ruins. Luna limps into the night, artifacts clutched but crown unclaimed. There\'s always another alley... right? *small mrrp*'
+      },
+      rat_backup: {
+        art: '🐀🐱',
+        title: 'Unlikely Alliance Ending ฅ^•ﻌ•^ฅ',
+        text: 'Cats and rats, united under one scrappy banner. The undercity and the overcity share power. Luna the Shadowpaw: diplomat, trickster, legend. *squeak purr squeak* nya~'
+      },
+      peace: {
+        art: '🤝🐾',
+        title: 'Peace Treaty Ending (=^･ω･^=)',
+        text: 'Cat and dog, sharing the cardboard throne in an uneasy but nap-filled truce. The alley has never been quieter. Or weirder. Luna purrs. Butch snores. Harmony. *prrrt*'
+      },
+      dog_fight: {
+        art: '💨🐱',
+        title: 'Speed Demon Ending — Alley Legend',
+        text: 'You didn\'t need a crown — just speed and sass. Dog King Butch admits defeat. Rex tells your story on rooftops. Luna the Shadowpaw: too fast to catch, too cool to cage. ฅ^•ﻌ•^ฅ'
+      },
+      no_lives: {
+        art: '💔😿',
+        title: 'Nine Lives Spent (×_×)',
+        text: 'Luna collapses in a damp alley, exhausted and out of chances. The Eternal Fish Can remains a legend. Another cat will try someday. *faint mrrp...*'
+      }
+    };
+
+    // --- Game Engine ---
+    let state = INITIAL_STATE();
+    let resolving = false;
+
+    const $ = id => document.getElementById(id);
+
+    function moodLabel(m) {
+      if (m <= 2) return 'Grumpy 😾';
+      if (m <= 4) return 'Irritated (¬_¬)';
+      if (m <= 6) return 'Neutral (=^.^=)';
+      if (m <= 8) return 'Content (^_^)';
+      return 'Purring ♪(=^･ω･^=)♪';
+    }
+
+    function rollStat(stat, dc, state) {
+      let bonus = 0;
+      if (state.mood >= 8) bonus += 1;
+      if (state.mood <= 2) bonus -= 1;
+      if (state.debuffs.includes('Wet Cat')) bonus -= 1;
+      const statVal = state.stats[stat];
+      const roll = Math.floor(Math.random() * 10) + 1 + statVal + bonus;
+      return { roll, statVal, dc, bonus, success: roll > dc };
+    }
+
+    function clampStat(v) {
+      return Math.max(STAT_MIN, Math.min(STAT_MAX, v));
+    }
+
+    function addLog(msg, type = 'info') {
+      state.log.unshift({ msg, type, time: Date.now() });
+      if (state.log.length > 50) state.log.pop();
+      renderLog();
+    }
+
+    function applyOutcome(outcome) {
+      const statFlash = {};
+      if (outcome.statDelta) {
+        for (const [k, v] of Object.entries(outcome.statDelta)) {
+          const old = state.stats[k];
+          state.stats[k] = clampStat(old + v);
+          statFlash[k] = v;
+        }
+      }
+      if (outcome.lives) state.lives = Math.max(0, state.lives + outcome.lives);
+      if (outcome.mood) state.mood = Math.max(0, Math.min(10, state.mood + outcome.mood));
+      if (outcome.animalControl) state.animalControl += outcome.animalControl;
+      if (outcome.dogKingAnger) state.dogKingAnger += outcome.dogKingAnger;
+      if (outcome.items) {
+        for (const item of outcome.items) {
+          if (!state.inventory.includes(item)) state.inventory.push(item);
+        }
+      }
+      if (outcome.artifacts) {
+        for (const key of outcome.artifacts) {
+          if (!state.artifacts.includes(key)) state.artifacts.push(key);
+        }
+      }
+      if (outcome.debuffs) {
+        for (const d of outcome.debuffs) {
+          if (!state.debuffs.includes(d)) state.debuffs.push(d);
+        }
+      }
+      if (outcome.flags) Object.assign(state.flags, outcome.flags);
+      if (outcome.log) addLog(outcome.log, outcome.success !== false ? 'success' : 'fail');
+      renderStats(statFlash);
+      return statFlash;
+    }
+
+    function checkLoseConditions() {
+      if (state.lives <= 0) return 'no_lives';
+      if (state.animalControl >= 3) return 'animal_control';
+      if (state.dogKingAnger >= 3) return 'dog_lose';
+      return null;
+    }
+
+    function renderStats(flash = {}) {
+      for (const stat of ['charm', 'agility', 'mischief']) {
+        const val = state.stats[stat];
+        $(`val-${stat}`).textContent = val;
+        $(`bar-${stat}`).style.width = `${(val / STAT_MAX) * 100}%`;
+        const el = $(`val-${stat}`);
+        el.classList.remove('flash-up', 'flash-down');
+        if (flash[stat] > 0) el.classList.add('flash-up');
+        if (flash[stat] < 0) el.classList.add('flash-down');
+      }
+      $('val-lives').textContent = '♥ '.repeat(state.lives) + '♡ '.repeat(3 - state.lives).trim() || '💔';
+      $('val-mood').textContent = moodLabel(state.mood);
+      $('val-ac').textContent = `${state.animalControl}/3`;
+
+      const debuffsEl = $('debuffs-area');
+      debuffsEl.innerHTML = state.debuffs.length
+        ? state.debuffs.map(d => `<span class="debuff-tag">${d}</span>`).join('')
+        : '';
+
+      const invEl = $('inventory-list');
+      invEl.innerHTML = state.inventory.length
+        ? state.inventory.map(i => `<li>${i}</li>`).join('')
+        : '<li class="empty-msg">Empty paws...</li>';
+
+      const artEl = $('artifact-list');
+      artEl.innerHTML = state.artifacts.length
+        ? state.artifacts.map(k => `<li>${ARTIFACTS[k] || k}</li>`).join('')
+        : '<li class="empty-msg">0/3 legendary</li>';
+    }
+
+    function renderLog() {
+      const el = $('event-log');
+      el.innerHTML = state.log.map(e =>
+        `<div class="log-entry ${e.type}">${e.msg}</div>`
+      ).join('');
+    }
+
+    function renderScene() {
+      const scenario = SCENARIOS[state.scenarioIndex];
+      $('scene-art').textContent = scenario.art;
+      $('scenario-title').textContent = scenario.title;
+      $('narrative').innerHTML = scenario.intro.map(p => `<p>${p}</p>`).join('');
+      $('roll-area').innerHTML = '';
+      renderChoices(scenario.choices);
+    }
+
+    function renderFinale() {
+      const scenario = SCENARIOS[5];
+      const choices = getFinaleChoices(state);
+      $('scene-art').textContent = scenario.art;
+      $('scenario-title').textContent = scenario.title;
+      $('narrative').innerHTML = scenario.intro.map(p => `<p>${p}</p>`).join('');
+      $('roll-area').innerHTML = '';
+      renderChoices(choices);
+    }
+
+    function renderChoices(choices) {
+      const el = $('choices');
+      el.innerHTML = choices.map(c => `
+        <button class="choice-btn" data-key="${c.key}" ${resolving ? 'disabled' : ''}>
+          <strong>${c.key}.</strong> ${c.label}
+          ${c.sub ? `<br><span class="stat-tag">${c.sub}</span>` : ''}
+        </button>
+      `).join('');
+
+      el.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleChoice(btn.dataset.key, choices));
+      });
+    }
+
+    async function animateRoll(result, stat, dc) {
+      const area = $('roll-area');
+      const bonusText = result.bonus !== 0 ? ` (mood/debuff ${result.bonus > 0 ? '+' : ''}${result.bonus})` : '';
+      area.innerHTML = `<div class="roll-display" id="roll-box">🎲 Rolling ${stat}...</div>`;
+      const box = $('roll-box');
+      for (let i = 0; i < 8; i++) {
+        const fake = Math.floor(Math.random() * 10) + 1 + result.statVal;
+        box.textContent = `🎲 ${fake} + ${result.statVal}${bonusText} vs DC ${dc}...`;
+        await sleep(80);
+      }
+      box.classList.add('done');
+      const outcome = result.success ? '✅ SUCCESS!' : '❌ FAILURE!';
+      box.innerHTML = `🎲 Roll: <strong>${result.roll}</strong> (${result.statVal} stat${bonusText}) vs DC ${dc} — <strong>${outcome}</strong>`;
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    async function handleChoice(key, choices) {
+      if (resolving) return;
+      const choice = choices.find(c => c.key === key);
+      if (!choice) return;
+
+      resolving = true;
+      $('choices').querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+      const isFinale = state.scenarioIndex === 5;
+      let outcome, rollResult;
+
+      if (choice.stat) {
+        rollResult = rollStat(choice.stat, choice.dc, state);
+        await animateRoll(rollResult, choice.stat, choice.dc);
+        outcome = rollResult.success ? choice.success : (choice.failure || choice.success);
+      } else {
+        outcome = choice.success;
+        rollResult = { success: true };
+      }
+
+      const narrativeEl = $('narrative');
+      const texts = outcome.text || [];
+      narrativeEl.innerHTML = texts.map(p => `<p>${p}</p>`).join('');
+      applyOutcome({ ...outcome, success: rollResult.success });
+
+      // Check mid-game lose
+      const lose = checkLoseConditions();
+      if (lose) {
+        await sleep(1500);
+        showEnding(lose);
+        resolving = false;
+        return;
+      }
+
+      if (isFinale) {
+        await sleep(1500);
+        const endingKey = rollResult.success
+          ? (choice.ending || 'peace')
+          : (outcome.ending || choice.ending || 'throne_fail');
+        // Special: overlord only on success of throne claim
+        if (choice.ending === 'overlord' && rollResult.success) {
+          showEnding('overlord');
+        } else if (choice.ending === 'cozy') {
+          showEnding('cozy');
+        } else if (choice.ending === 'dog_fight' && rollResult.success) {
+          showEnding('dog_fight');
+        } else if (choice.ending === 'peace' && rollResult.success) {
+          showEnding('peace');
+        } else if (choice.ending === 'rat_backup' && rollResult.success) {
+          showEnding('rat_backup');
+        } else {
+          showEnding(endingKey);
+        }
+        resolving = false;
+        return;
+      }
+
+      // Continue button
+      await sleep(800);
+      $('choices').innerHTML = `<button class="btn choice-btn" id="btn-continue">Continue to next adventure →</button>`;
+      $('btn-continue').addEventListener('click', () => {
+        state.scenarioIndex++;
+        resolving = false;
+        if (state.scenarioIndex === 5) {
+          renderFinale();
+        } else {
+          renderScene();
+        }
+        saveGame();
+      });
+    }
+
+    function showEnding(key) {
+      const ending = ENDINGS[key] || ENDINGS.no_lives;
+      $('game-screen').classList.remove('active');
+      $('ending-screen').classList.add('active');
+      $('ending-art').textContent = ending.art;
+      $('ending-title').textContent = ending.title;
+      $('ending-text').textContent = ending.text;
+
+      const artifactNames = state.artifacts.map(k => ARTIFACTS[k] || k);
+      $('ending-recap').innerHTML = `
+        <h4>Final Stats</h4>
+        <p>Charm: ${state.stats.charm} | Agility: ${state.stats.agility} | Mischief: ${state.stats.mischief}</p>
+        <p>Lives remaining: ${state.lives} | Mood: ${moodLabel(state.mood)}</p>
+        <p>Artifacts: ${artifactNames.length ? artifactNames.join(', ') : 'None'} (${artifactNames.length}/3)</p>
+        <p>Inventory: ${state.inventory.join(', ') || 'Empty'}</p>
+      `;
+      state.phase = 'ended';
+      localStorage.removeItem(SAVE_KEY);
+    }
+
+    function startGame(loaded = false) {
+      if (!loaded) state = INITIAL_STATE();
+      state.phase = 'playing';
+      resolving = false;
+      $('start-screen').classList.add('hidden');
+      $('ending-screen').classList.remove('active');
+      $('game-screen').classList.add('active');
+
+      if (!loaded) {
+        addLog('Adventure begins at the Fish Market! nya~', 'info');
+      }
+
+      renderStats();
+      renderLog();
+
+      if (state.scenarioIndex === 5) {
+        renderFinale();
+      } else {
+        renderScene();
+      }
+    }
+
+    function saveGame() {
+      if (state.phase === 'ended') return;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      addLog('Game saved! *mrrp*', 'info');
+    }
+
+    function loadGame() {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      try {
+        state = JSON.parse(raw);
+        startGame(true);
+        return true;
+      } catch { return false; }
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', e => {
+      if (state.phase !== 'playing' && state.phase !== 'intro') return;
+      const key = e.key;
+      if (['1', '2', '3', '4'].includes(key)) {
+        const choicesEl = $('choices');
+        const btn = choicesEl.querySelector(`[data-key="${key}"]`);
+        if (btn && !btn.disabled) btn.click();
+      }
+      if (key === 'Enter' && $('btn-continue')) $('btn-continue').click();
+    });
+
+    // Button handlers
+    $('btn-start').addEventListener('click', () => startGame());
+    $('btn-play-again').addEventListener('click', () => {
+      state = INITIAL_STATE();
+      $('start-screen').classList.remove('hidden');
+      $('ending-screen').classList.remove('active');
+      $('game-screen').classList.remove('active');
+    });
+    $('btn-restart').addEventListener('click', () => {
+      if (confirm('Restart adventure? All progress will be lost. nya~')) {
+        localStorage.removeItem(SAVE_KEY);
+        startGame();
+      }
+    });
+    $('btn-save').addEventListener('click', saveGame);
+
+    // Check for saved game
+    if (localStorage.getItem(SAVE_KEY)) {
+      $('btn-load').style.display = 'inline-block';
+      $('btn-load').addEventListener('click', loadGame);
+    }
+  </script>
+</body>
+</html>
